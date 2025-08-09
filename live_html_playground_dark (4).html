@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Live HTML Playground — Dark</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --card:#0f1720; --muted:#9aa4b2; --accent:#7c3aed; --accent-2:#06b6d4;
+      --glass: rgba(255,255,255,0.03);
+      --radius:14px;
+      color-scheme: dark;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(124,58,237,0.10), transparent),
+                  radial-gradient(800px 400px at 90% 90%, rgba(6,182,212,0.06), transparent),
+                  var(--bg);
+      color:#e6eef6; -webkit-font-smoothing:antialiased;
+      padding:20px;
+      overflow:hidden;
+    }
+
+    /* Loading overlay */
+    .loading-screen{
+      position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;
+      background: linear-gradient(180deg, rgba(2,6,23,0.85), rgba(3,6,12,0.6));
+      z-index:9999;
+      transition:opacity .5s ease, visibility .5s ease;
+    }
+    .loading-screen.hide{opacity:0;visibility:hidden;pointer-events:none}
+    .spinner{
+      width:64px;height:64px;border-radius:50%;border:6px solid rgba(255,255,255,0.06);border-top-color:var(--accent);animation:spin 1s linear infinite;box-shadow:0 6px 30px rgba(2,6,23,0.6);
+    }
+    .loading-text{color:#c7d6ea;margin-top:12px;font-weight:700;font-size:16px;letter-spacing:0.2px}
+    @keyframes spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+
+    .app{opacity:0;transition:opacity .45s ease;}
+    body.app-ready .app{opacity:1}
+
+    .app{
+      display:flex; flex-direction:column; gap:16px; max-width:1200px; margin:0 auto; height:calc(100vh - 40px);
+    }
+
+    header{
+      display:flex; gap:12px; align-items:center; justify-content:space-between;
+    }
+    .brand{display:flex; gap:12px; align-items:center}
+    .logo{
+      width:44px; height:44px; border-radius:10px; background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      display:grid; place-items:center; font-weight:700; color:white; box-shadow:0 6px 18px rgba(2,6,23,0.6);
+    }
+    h1{font-size:16px;margin:0}
+    p{subhead{}} 
+
+    .controls{display:flex; gap:8px; align-items:center}
+    button, .btn{
+      background:var(--glass); color:var(--muted); border:1px solid rgba(255,255,255,0.03); padding:8px 12px; border-radius:10px; cursor:pointer; font-weight:600;
+    }
+    .btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:white; border:none; box-shadow:0 6px 18px rgba(12,15,30,0.6)}
+    .btn.ghost{background:transparent; border:1px dashed rgba(255,255,255,0.03); color:var(--muted)}
+
+    .main{
+      display:grid; grid-template-columns: 1fr 560px; gap:16px; height:100%;
+    }
+
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); border-radius:var(--radius); padding:12px; border:1px solid rgba(255,255,255,0.03); display:flex; flex-direction:column; overflow:hidden}
+    .editor{display:flex; flex-direction:column; gap:8px}
+    label{font-size:12px;color:var(--muted); display:flex; justify-content:space-between; align-items:center}
+    .actions{display:flex; gap:8px}
+
+    textarea{width:100%; height:100%; resize:none; outline:none; border-radius:10px; padding:14px; background:rgba(3,6,12,0.5); color:#dbe9ff; border:1px solid rgba(255,255,255,0.02); font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, 'Roboto Mono', monospace; font-size:13px}
+
+    .preview{
+      display:flex; flex-direction:column; height:100%; overflow:hidden;
+    }
+    .preview-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px}
+    iframe.preview-frame{flex:1; border-radius:10px; border:1px solid rgba(0,0,0,0.3); background:white}
+
+    .bottom{display:flex; gap:8px; margin-top:8px}
+    .console{height:140px; overflow:auto; background:linear-gradient(0deg, rgba(255,255,255,0.01), transparent); border-radius:10px; padding:10px; font-family:ui-monospace, monospace; font-size:13px; color:var(--muted)}
+
+    .resizer{width:6px; background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent); cursor:col-resize; border-radius:6px}
+
+    .top-right{display:flex; gap:8px; align-items:center}
+    .small{font-size:12px; color:var(--muted)}
+
+    .footer{display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:13px}
+
+    /* responsive */
+    @media (max-width:980px){
+      .main{grid-template-columns: 1fr;}
+      .resizer{display:none}
+      iframe.preview-frame{height:320px}
+    }
+  </style>
+</head>
+<body>
+  <div class="loading-screen" id="loading">
+    <div class="spinner" aria-hidden="true"></div>
+    <div class="loading-text">Loading scripts..</div>
+  </div>
+
+  <div class="app" id="app">
+    <header>
+      <div class="brand">
+        <div class="logo">LP</div>
+        <div>
+          <h1>Live Playground</h1>
+          <div class="small">Paste HTML/CSS/JS and see it live — Dark theme</div>
+        </div>
+      </div>
+
+      <div class="controls top-right">
+        <div class="small">Auto-refresh</div>
+        <label class="switch">
+          <input id="autoToggle" type="checkbox" checked />
+        </label>
+        <button id="runBtn" class="btn primary">Run</button>
+        <button id="downloadBtn" class="btn ghost">Download .html</button>
+      </div>
+    </header>
+
+    <div class="main">
+      <div class="panel editor">
+        <label>Editor <span class="small">(paste your full HTML file or only body — script allowed)</span></label>
+        <textarea id="code" spellcheck="false"></textarea>
+        <div class="bottom">
+          <div class="actions">
+            <button id="formatBtn" class="btn">Format</button>
+            <button id="sampleBtn" class="btn">Load Sample</button>
+            <button id="clearBtn" class="btn">Clear</button>
+          </div>
+          <div style="flex:1"></div>
+          <div class="small">Preview updates: <span id="status">live</span></div>
+        </div>
+      </div>
+
+      <div class="resizer" id="resizer" title="Drag to resize preview"></div>
+
+      <div class="panel preview">
+        <label>Preview <span class="small">(sandboxed)</span></label>
+        <iframe id="preview" class="preview-frame" sandbox="allow-scripts allow-forms allow-pointer-lock"></iframe>
+        <div style="height:10px"></div>
+        <div class="console" id="console">
+          <div style="font-weight:700; margin-bottom:6px">Console</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>Made with ❤️ — Live HTML Playground</div>
+      <div class="small">Tip: include <code>&lt;base target="_blank"&gt;</code> in your code to force links to open new tabs.</div>
+    </div>
+  </div>
+
+  <script>
+    const sample = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Sample</title>
+    <style>
+      body{font-family:Inter,system-ui;display:grid;place-items:center;height:100vh;margin:0;background:linear-gradient(135deg,#0f1720,#020617);color:#e6eef6}
+      .card{padding:28px;border-radius:16px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03);box-shadow:0 10px 30px rgba(2,6,23,0.6);max-width:760px;text-align:center}
+      h1{margin:0 0 6px 0}
+      p{margin:0 0 16px 0;color:#bcd2ee}
+      a{color:#9ae6b4}
+      button{padding:10px 14px;border-radius:10px;border:none;background:linear-gradient(90deg,#7c3aed,#06b6d4);color:white;font-weight:700}
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>Welcome to the Live Playground</h1>
+      <p>This is a sample page. Edit the code on the left and press Run (or leave Auto-refresh on).</p>
+      <button onclick="console.log('Hello from iframe!')">Log to console</button>
+    </div>
+  </body>
+</html>`;
+
+    const codeEl = document.getElementById('code');
+    const preview = document.getElementById('preview');
+    const runBtn = document.getElementById('runBtn');
+    const autoToggle = document.getElementById('autoToggle');
+    const consoleEl = document.getElementById('console');
+    const statusEl = document.getElementById('status');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const sampleBtn = document.getElementById('sampleBtn');
+    const formatBtn = document.getElementById('formatBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    // init
+    codeEl.value = sample;
+
+    let auto = true;
+    autoToggle.addEventListener('change', (e)=>{ auto = e.target.checked; statusEl.textContent = auto ? 'live' : 'manual'; });
+
+    function sendToPreview(html){
+      // inject script to forward console messages to parent
+      const wrapper = `\n<script>\n(function(){\n  try{\n    const _post = (t,args)=>window.parent.postMessage({type: t, args: args.map(a=>{try{return JSON.parse(JSON.stringify(a))}catch(e){return String(a)}})}, '*');\n    const origLog = console.log;\n    console.log = function(){ _post('log', Array.from(arguments)); origLog && origLog.apply(console,arguments)};\n    console.error = function(){ _post('error', Array.from(arguments));};\n    console.warn = function(){ _post('warn', Array.from(arguments));};\n    window.addEventListener('error', function(ev){ _post('error', [ev.message+' at '+(ev.filename||'inline')+":"+ (ev.lineno||0)]); });\n  }catch(e){window.parent.postMessage({type:'error', args:[String(e)]}, '*')}\n})();\n<\/script>`;
+
+      const srcdoc = html + wrapper;
+      preview.srcdoc = srcdoc;
+    }
+
+    function run(){
+      const html = codeEl.value;
+      try{
+        sendToPreview(html);
+        appendConsole('✔ Preview updated', 'meta');
+      }catch(e){
+        appendConsole('Error updating preview: '+e.message, 'error');
+      }
+    }
+
+    let typingTimer = null;
+    codeEl.addEventListener('input', ()=>{
+      if(auto){
+        clearTimeout(typingTimer);
+        typingTimer = setTimeout(run, 450);
+      }
+    });
+
+    runBtn.addEventListener('click', run);
+    sampleBtn.addEventListener('click', ()=>{ codeEl.value = sample; run(); });
+    clearBtn.addEventListener('click', ()=>{ codeEl.value = ''; run(); });
+
+    // Download HTML file
+    downloadBtn.addEventListener('click', ()=>{
+      const blob = new Blob([codeEl.value], {type:'text/html'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'playground.html'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // format (basic) — use browser's built-in pretty printing via a temporary iframe for DOM
+    formatBtn.addEventListener('click', ()=>{
+      try{
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(codeEl.value, 'text/html');
+        let pretty = '<!doctype html>\n' + doc.documentElement.outerHTML.replace(/></g, '>\n<');
+        codeEl.value = pretty;
+        appendConsole('✔ Formatted (simple)');
+      }catch(e){ appendConsole('Formatting failed: '+e.message, 'error') }
+    });
+
+    // receive console messages from iframe
+    window.addEventListener('message', (ev)=>{
+      try{
+        const data = ev.data;
+        if(!data) return;
+        if(data.type==='log'){
+          appendConsole(data.args.map(a=>safeString(a)).join(' '));
+        }else if(data.type==='error'){
+          appendConsole('[error] '+data.args.join(' '),'error');
+        }else if(data.type==='warn'){
+          appendConsole('[warn] '+data.args.join(' '),'warn');
+        }
+      }catch(err){ console.warn(err) }
+    });
+
+    function safeString(v){ if(typeof v === 'string') return v; try{return JSON.stringify(v)}catch(e){return String(v)} }
+
+    function appendConsole(text, kind='log'){
+      const d = document.createElement('div');
+      d.textContent = text;
+      d.style.padding = '6px 0';
+      if(kind==='error') d.style.color = '#ff7b7b';
+      if(kind==='warn') d.style.color = '#ffd27a';
+      if(kind==='meta') d.style.color = '#9aa4b2';
+      consoleEl.appendChild(d);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    // resizer
+    (function(){
+      const resizer = document.getElementById('resizer');
+      const main = document.querySelector('.main');
+      let dragging=false;
+      resizer.addEventListener('pointerdown',(e)=>{ dragging=true; resizer.setPointerCapture(e.pointerId); e.preventDefault(); });
+      window.addEventListener('pointerup',(e)=>{ dragging=false; });
+      window.addEventListener('pointermove',(e)=>{
+        if(!dragging) return;
+        const rect = main.getBoundingClientRect();
+        const left = Math.max(300, Math.min(rect.width - 300, e.clientX - rect.left));
+        const percent = (left / rect.width) * 100;
+        main.style.gridTemplateColumns = `calc(${percent}% - 6px) 6px calc(${100-percent}% - 6px)`;
+      });
+    })();
+
+    // hide loading overlay after 3.5s and reveal app
+    window.addEventListener('DOMContentLoaded', ()=>{
+      setTimeout(()=>{
+        const L = document.getElementById('loading');
+        if(L) L.classList.add('hide');
+        document.body.classList.add('app-ready');
+      }, 3500);
+    });
+
+    // init preview
+    run();
+  </script>
+</body>
+</html>
